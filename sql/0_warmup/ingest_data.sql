@@ -3,8 +3,9 @@ SELECT *
 FROM read_xlsx(
     'data/raw/resultat-ansokningsomgang-2025.xlsx',
     sheet = 'Tabell 3',
-    range = 'A6:AB1190',
+    range = 'A7:AB1190',
     header = TRUE,
     all_varchar = TRUE
 );
+
 
