@@ -1,1 +1,4 @@
 .env
+
+# DuckDB write-ahead log (temporary file, recreated automatically)
+*.wal

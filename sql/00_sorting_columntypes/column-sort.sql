@@ -1,3 +1,6 @@
+ATTACH IF NOT EXISTS 'data/database/skool.duckdb' AS skool;
+USE skool;
+
 -- Changin column Antal Kommuner TYPE --> INT
 ALTER TABLE education_applications
 ALTER "Antal kommuner" TYPE INTEGER;
@@ -10,10 +13,7 @@ ALTER "YH-poäng" TYPE INTEGER;
 ALTER TABLE education_applications
 ALTER "Studietakt %" TYPE INTEGER;
 
--- Chaning column SeQF nivå type --> INT
-ALTER TABLE education_applications
-ALTER "SeQF nivå" TYPE INTEGER;
-
+-- SeQF nivå cannot be cast directly: it contains empty strings ('' cannot become an INT).
 -- Displaying x amount of times on each values in SeQF nivå to find all values
 SELECT "SeQF nivå", COUNT(*)
 FROM education_applications
@@ -21,15 +21,20 @@ GROUP BY "SeQF nivå"
 ORDER BY "SeQF nivå";
 
 -- Changing column type to INT, while also checking empty spaces that becomes null, and trims down spaces in the value.
+-- Converts to INT because number values would be more value then just using it as text. 
 ALTER TABLE education_applications
 ALTER "SeQF nivå" TYPE INTEGER
-USING NULLIF(TRIM("SeQF nivå"), '')::INTEGER;
+USING NULLIF(TRIM("SeQF nivå"::VARCHAR), '')::INTEGER;  -- ::VARCHAR so the script also works when the column is already INTEGER
 
 -- Checking if there is any different values, incase there is something i have missed
 SELECT "SeQF nivå", COUNT(*)
 FROM education_applications
 GROUP BY "SeQF nivå"
 ORDER BY "SeQF nivå";
+
+-- Sökta utbildningsomgångar only holds the values 1-5, so it can be cast directly
+ALTER TABLE education_applications
+ALTER "Sökta utbildningsomgångar" TYPE INTEGER;
 
 -- Inside the education_applications table, convert Sökta platser per utbildningsomgång to INT type
 ALTER TABLE education_applications
@@ -73,3 +78,7 @@ ALTER "Beviljade platser utbildningsomgång 5" TYPE INTEGER;
 
 ALTER TABLE education_applications
 ALTER "Beviljade platser totalt" TYPE INTEGER;
+
+DESCRIBE education_applications;
+
+FROM education_applications;

@@ -33,24 +33,33 @@ skool-lab/
 │   │   └── ingest_data.sql  # Load Tabell 3 into DuckDB
 │   ├── 00_sorting_columntypes/
 │   │   └── column-sort.sql  # Cast VARCHAR columns to INTEGER
-│   └── 01_EDA.sql           # Task 1 – basic EDA
+│   └── 01_taskEDA/
+│       └── 01_EDA.sql       # Task 1 – basic EDA
 ├── requirements.txt
 └── README.md
 ```
 
 ## How to run
 
-Open the database:
+Always start from the project root (`skool-lab/`), because the scripts use paths relative to it. Each script begins with:
 
-```bash
-duckdb data/database/skool.duckdb
+```sql
+ATTACH IF NOT EXISTS 'data/database/skool.duckdb' AS skool;
+USE skool;
 ```
 
-Then run the scripts in this order:
+so the same scripts work in both the DuckDB UI and VS Code:
+
+- **DuckDB UI:** `duckdb data/database/skool.duckdb -ui`
+- **VS Code (DuckDB extension):** open the `skool-lab` folder as the workspace and run the scripts.
+
+Run the scripts in this order:
 
 1. `sql/0_warmup/ingest_data.sql`
 2. `sql/00_sorting_columntypes/column-sort.sql`
-3. `sql/01_EDA.sql`
+3. `sql/01_taskEDA/01_EDA.sql`
+
+The database is created with `STORAGE_VERSION 'v1.0.0'`, so both newer and older DuckDB versions can open it.
 
 ## Approach – ELT
 
@@ -78,7 +87,7 @@ FROM read_xlsx(
 
 ### Type casting
 
-In [column-sort.sql](sql/00_sorting_columntypes/column-sort.sql), numeric columns are cast to `INTEGER`. These include `YH-poäng`, `Studietakt %`, `Antal kommuner`, `SeQF nivå` and the columns for applied-for and approved seats (`Sökta platser`, `Beviljade platser`). Before each cast I ran a `GROUP BY` to look for unexpected values. For example, `SeQF nivå` contained blank strings, so it was cast like this:
+In [column-sort.sql](sql/00_sorting_columntypes/column-sort.sql), numeric columns are cast to `INTEGER`. These include `YH-poäng`, `Studietakt %`, `Antal kommuner`, `SeQF nivå`, `Sökta utbildningsomgångar` and the columns for applied-for and approved seats (`Sökta platser`, `Beviljade platser`). Before each cast I ran a `GROUP BY` to look for unexpected values. For example, `SeQF nivå` contained blank strings, so it was cast like this:
 
 ```sql
 ALTER TABLE education_applications
@@ -88,19 +97,19 @@ USING NULLIF(TRIM("SeQF nivå"), '')::INTEGER;
 
 ## Task 1 – Basic EDA
 
-All queries are in [sql/01_EDA.sql](sql/01_EDA.sql).
+All queries are in [sql/01_taskEDA/01_EDA.sql](sql/01_taskEDA/01_EDA.sql).
 
 | # | Question | Technique |
 |---|---|---|
 | a | Number of applications per education area, most first | `GROUP BY` + `ORDER BY ... DESC` |
 | b | Number of approved applications per education area | `WHERE Beslut = 'Beviljad'` |
 | c | Number of rejected applications per education area | `WHERE Beslut = 'Avslag'` |
-| d | Approved applications within Data/IT | Filter on area + decision |
+| d | Approved applications per programme name within Data/IT | Filter on area + decision, `GROUP BY` |
 | e | Rejected applications per programme name within Data/IT | `GROUP BY ALL` |
 | f | Approved applications per provider and programme name within Data/IT | `GROUP BY ALL` |
-| g | Top 5 counties (*län*) by approved applications | `ORDER BY ... LIMIT 5` |
+| g | Top 5 counties (*län*) by approved applications (excluding "Flera kommuner") | `ORDER BY ... LIMIT 5` |
 | h | Share of distance vs. campus-based (*bunden*) programmes per area | `COUNT(*) FILTER (WHERE ...)` |
-| i | Programmes with "AI" in the name | `LIKE` |
+| i | Number of programmes with "AI" in the name | `COUNT(*)` + `LIKE '%AI%'` |
 
 Example, task 1h:
 
