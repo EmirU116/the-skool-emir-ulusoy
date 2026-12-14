@@ -31,8 +31,9 @@ skool-lab/
 ├── sql/
 │   ├── 0_warmup/
 │   │   └── ingest_data.sql  # Load Tabell 3 into DuckDB
-│   ├── 00_sorting_columntypes/
-│   │   └── column-sort.sql  # Cast VARCHAR columns to INTEGER
+│   ├── 00_type_casting/
+│   │   ├── 01_cast_integers.sql      # Number columns --> INTEGER
+│   │   └── 02_cast_text_columns.sql  # Trim names, Ja/Nej --> BOOLEAN, categories --> ENUM
 │   └── 01_taskEDA/
 │       └── 01_EDA.sql       # Task 1 – basic EDA
 ├── requirements.txt
@@ -56,8 +57,9 @@ so the same scripts work in both the DuckDB UI and VS Code:
 Run the scripts in this order:
 
 1. `sql/0_warmup/ingest_data.sql`
-2. `sql/00_sorting_columntypes/column-sort.sql`
-3. `sql/01_taskEDA/01_EDA.sql`
+2. `sql/00_type_casting/01_cast_integers.sql`
+3. `sql/00_type_casting/02_cast_text_columns.sql`
+4. `sql/01_taskEDA/01_EDA.sql`
 
 The database is created with `STORAGE_VERSION 'v1.0.0'`, so both newer and older DuckDB versions can open it.
 
@@ -87,13 +89,20 @@ FROM read_xlsx(
 
 ### Type casting
 
-In [column-sort.sql](sql/00_sorting_columntypes/column-sort.sql), numeric columns are cast to `INTEGER`. These include `YH-poäng`, `Studietakt %`, `Antal kommuner`, `SeQF nivå`, `Sökta utbildningsomgångar` and the columns for applied-for and approved seats (`Sökta platser`, `Beviljade platser`). Before each cast I ran a `GROUP BY` to look for unexpected values. For example, `SeQF nivå` contained blank strings, so it was cast like this:
+In [01_cast_integers.sql](sql/00_type_casting/01_cast_integers.sql), numeric columns are cast to `INTEGER`. These include `YH-poäng`, `Studietakt %`, `Antal kommuner`, `SeQF nivå`, `Sökta utbildningsomgångar` and the columns for applied-for and approved seats (`Sökta platser`, `Beviljade platser`). Before each cast I ran a `GROUP BY` to look for unexpected values. For example, `SeQF nivå` contained blank strings, so it was cast like this:
 
 ```sql
 ALTER TABLE education_applications
 ALTER "SeQF nivå" TYPE INTEGER
 USING NULLIF(TRIM("SeQF nivå"), '')::INTEGER;
 ```
+
+In [02_cast_text_columns.sql](sql/00_type_casting/02_cast_text_columns.sql), the remaining text columns are cleaned:
+
+- **Trimmed names:** `Utbildningsnamn`, `SUN5 inriktning namn` and `Utbildningsanordnare administrativ enhet` had trailing spaces (e.g. `'.NET Developer '`). Without trimming, `GROUP BY` counted them as separate programmes (835 distinct names before, 803 after).
+- **BOOLEAN:** `Flera kommuner` and `Smalt yrkesområde` only hold `Ja`/`Nej`.
+- **ENUM:** `Beslut`, `Studieform`, `Examenstyp` and `Huvudmannatyp` have a small fixed set of values. An ENUM rejects any value that is not in the list.
+- **Kept as VARCHAR:** free text and columns with many different values (`Utbildningsnamn`, `Län`, `Kommun`, `Diarienummer`, `SUN5 inriktning`, ...).
 
 ## Task 1 – Basic EDA
 
